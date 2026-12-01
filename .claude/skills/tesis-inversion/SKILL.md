@@ -71,6 +71,15 @@ Usa siempre la cartera real del artefacto «Mi Cartera» (posiciones, efectivo y
 - Recomendación clara: **Comprar / Mantener en watchlist / Evitar**.
 - Nivel de convicción (**alto / medio / bajo**) y las 1-2 condiciones que cambiarían el veredicto.
 
+### 10. Plan de salida
+Define **cuándo saldrías** de la posición (o de la que abrirías), con motivos concretos y comprobables y una acción para cada uno (Vender todo / Recortar a la mitad / Recortar un tercio / Revisar la tesis). Tabla con tres tipos de motivo:
+- **Precio (valoración excesiva)**: 1-2 tramos de precio, en la divisa de cotización, a partir de los cuales la acción ya descuenta el escenario optimista (o el consenso / la media histórica de múltiplos). Indica de dónde sale cada nivel.
+- **Tesis rota**: 3-5 hechos que romperían la tesis (las señales de la sección 6), redactados para poder comprobarlos con una noticia o unos resultados (umbral numérico cuando lo haya).
+- **Plazo**: 0-2 hitos que deben cumplirse antes de una fecha concreta (AAAA-MM-DD); si vence sin cumplirse, es motivo de salida.
+Cierra con una frase de resumen: «Saldría si…; por precio, recortaría por encima de…».
+
+Si la empresa ya está en cartera, ofrece al terminar guardar el plan en el campo `salida` de `tesis/<posId>` del artefacto «Mi Cartera» (con `ArtifactData`, `update` y `if_version`), con este formato: `{actualizado, resumen, valoracion: {tramos: [{precio, accion, motivo}]}, condiciones: [{tipo: "tesis"|"plazo", texto, accion, estado: "vigilando", fecha (solo plazos), nota}]}`. El artefacto lo muestra en el panel «Plan de salida».
+
 ## Al terminar: preguntar por la watchlist
 
 Cuando hayas entregado la tesis completa, **pregunta siempre al usuario** (con `AskUserQuestion`) si quiere añadir la empresa a la watchlist (lista **Seguimiento** del artefacto «Mi Cartera»). No la añadas sin su confirmación.
@@ -84,6 +93,7 @@ Si dice que sí, escribe un documento en la colección `seguimiento` del artefac
 - `valor` (una frase con el valor intrínseco estimado por escenario)
 - `resumen` (la tesis en 2-3 frases), `aFavor`, `enContra`, `datos`, `hitos`, `rupturas` (listas de frases cortas)
 - `secciones` (lista de `{titulo, texto}` con las secciones de la tesis), `fuentes` (lista de `{t, u}`) y `doc` (enlace a la tesis completa si la has publicado)
+- `salida` (el plan de salida de la sección 10, con el formato indicado allí), para tenerlo listo si se compra
 
 ## Formato de salida
 - Usa **tablas** para todos los datos cuantitativos (fundamentales, comparativa competitiva, DCF, múltiplos, compatibilidad con la cartera).
