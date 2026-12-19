@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Proyección de mi cartera</title>
+<meta name="claude:search" content="Simulador de la evolución futura de una cartera de acciones y un fondo a 5, 10, 20 y 30 años, con aportaciones mensuales. Muestra un gráfico de abanico con el rango probable, la mediana y la media esperada, y deja ajustar la aportación, la rentabilidad, la volatilidad y el dólar. Parecido a una calculadora de interés compuesto con simulación de Montecarlo.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#fbfbf2,#0d1c24);--panel:light-dark(#ffffff,#132833);--ink:light-dark(#13242e,#e8f1f4);--mut:light-dark(#4d5f69,#9db3bd);
+--line:light-dark(#dfe3d8,#23404d);--sea:light-dark(#bfe3ee,#0f3a4a);--sea2:light-dark(#7fc3dc,#1f6a85);
+--brown:light-dark(#a8551b,#e39a5f);--mag:light-dark(#d6127e,#ff5fb0);--band:light-dark(#bfe3ee,#0a2f3d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Overpass,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,4vw,56px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.in{max-width:1240px;margin:0 auto}
+h1{font-weight:800;font-size:clamp(30px,4.6vw,50px);line-height:1.05;margin:0 0 10px;letter-spacing:-.01em;max-width:22ch}
+h2{font-weight:800;font-size:clamp(22px,2.6vw,30px);line-height:1.1;margin:0 0 12px}
+p{margin:0 0 12px;max-width:70ch}
+.mut{color:var(--mut)}
+.small{font-size:14px}
+.top{background:var(--band)}
+.figs{display:flex;flex-wrap:wrap;gap:12px 36px;margin:18px 0 6px}
+.fig b{display:block;font-weight:800;font-size:clamp(26px,3.4vw,38px);line-height:1.1;font-variant-numeric:tabular-nums}
+.fig span{font-size:14px;color:var(--mut)}
+.fig.med b{color:var(--ink)}.fig.mean b{color:var(--mag)}.fig.ap b{color:var(--brown)}
+.grid{display:grid;grid-template-columns:minmax(0,2.1fr) minmax(0,1fr);gap:28px;align-items:start}
+@media(max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}}
+.chartbox{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 14px 8px;position:relative}
+#svg{display:block;width:100%;height:clamp(300px,46vw,470px)}
+#svg text{font:13px Overpass,system-ui,sans-serif;fill:var(--mut)}
+#svg .lab{font-weight:600}
+#tip{position:absolute;pointer-events:none;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:14px;line-height:1.4;box-shadow:0 4px 18px rgb(0 0 0/.15);display:none;white-space:nowrap;font-variant-numeric:tabular-nums}
+#tip i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;color:var(--mut);margin:8px 2px 4px}
+.legend i{display:inline-block;width:18px;height:10px;border-radius:2px;margin-right:6px;vertical-align:0}
+.seg{display:inline-flex;flex-wrap:wrap;gap:4px;background:var(--line);padding:4px;border-radius:9px}
+.seg button{font:600 15px Overpass,sans-serif;border:0;background:transparent;color:var(--ink);padding:0 14px;min-height:40px;border-radius:6px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--panel);box-shadow:0 1px 3px rgb(0 0 0/.18)}
+.ctl{display:flex;flex-direction:column;gap:16px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:18px}
+.ctl label{display:flex;flex-direction:column;gap:4px;font-weight:600;font-size:15px}
+.ctl label .row{display:flex;justify-content:space-between;gap:8px}
+.ctl output{font-variant-numeric:tabular-nums;color:var(--mag);font-weight:800}
+.ctl small{font-weight:400;color:var(--mut);font-size:13px}
+input[type=range]{width:100%;min-height:32px;accent-color:var(--mag)}
+select{font:16px Overpass,sans-serif;padding:8px;border-radius:7px;border:1px solid var(--line);background:var(--bg);color:var(--ink);min-height:44px}
+.chk{flex-direction:row!important;align-items:center;gap:10px!important;min-height:32px}
+.chk input{width:20px;height:20px;accent-color:var(--mag)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--mag);outline-offset:2px}
+.presets{display:flex;gap:8px;flex-wrap:wrap}
+.presets button{font:600 15px Overpass,sans-serif;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 14px;min-height:44px;border-radius:8px;cursor:pointer}
+.presets button.on{border-color:var(--mag);color:var(--mag)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th{text-align:right;font-size:13px;color:var(--mut);font-weight:600;padding:8px 10px;border-bottom:2px solid var(--line);white-space:nowrap}
+td{text-align:right;padding:10px;border-bottom:1px solid var(--line);white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+td.med{font-weight:800}td.mean{color:var(--mag);font-weight:600}td.ap{color:var(--brown)}
+.bars{display:flex;flex-direction:column;gap:6px}
+.bar{display:grid;grid-template-columns:9.5em minmax(0,1fr) 4.2em;gap:10px;align-items:center;font-size:15px}
+.bar .tr{height:16px;background:var(--line);border-radius:4px;position:relative;overflow:hidden}
+.bar .tr i{position:absolute;inset:0 auto 0 0;background:var(--sea2);border-radius:0 4px 4px 0}
+.bar .tr em{position:absolute;inset:0 auto 0 0;background:repeating-linear-gradient(135deg,var(--sea2) 0 3px,transparent 3px 7px);border-radius:0 4px 4px 0}
+.bar .v{text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
+.bar small{display:block;color:var(--mut);font-size:13px;line-height:1.2}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:24px 40px}
+.alt{background:var(--panel);border-block:1px solid var(--line)}
+ul{margin:0 0 12px;padding-left:20px;max-width:72ch}li{margin:4px 0}
+a{color:var(--mag)}
+@media(max-width:600px){table{font-size:14px}.bar{grid-template-columns:7.5em minmax(0,1fr) 3.8em}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:12em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:11.5em;margin-inline-start:-12em;white-space:normal;color:var(--mut)}.stack td:first-child{font-weight:800;padding-inline-start:0}.stack td:first-child::before{display:none}}
+@media (prefers-reduced-motion:no-preference){.seg button,.presets button{transition:background .15s}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<section class="band top">
+ <div class="in">
+  <h1 id="h1">Lo más probable es que tu cartera crezca, pero bastante menos que la media esperada</h1>
+  <p class="mut">Cartera del 18-dic-2026: 60.504 € en 12 posiciones + 6.124 € de efectivo. Supuestos de mercado de diciembre de 2026. 20.000 trayectorias simuladas.</p>
+  <div class="figs" id="figs"></div>
+ </div>
+</section>
+
+<section class="band">
+ <div class="in grid">
+  <div>
+   <div style="display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center;margin-bottom:12px">
+    <div class="seg" role="group" aria-label="Horizonte">
+     <button type="button" data-h="5">5 años</button><button type="button" data-h="10">10 años</button><button type="button" data-h="20">20 años</button><button type="button" data-h="30">30 años</button>
+    </div>
+    <span class="small mut" id="unit">Euros corrientes</span>
+   </div>
+   <div class="chartbox">
+    <svg id="svg" role="img" aria-label="Gráfico de abanico del valor proyectado de la cartera"></svg>
+    <div id="tip"></div>
+    <div class="legend">
+     <span><i style="background:var(--sea)"></i>8 de cada 10 trayectorias</span>
+     <span><i style="background:var(--sea2)"></i>La mitad central</span>
+     <span><i style="background:var(--ink);height:3px"></i>Lo más probable (mediana)</span>
+     <span><i style="background:repeating-linear-gradient(90deg,var(--mag) 0 6px,transparent 6px 10px);height:3px"></i>Media esperada</span>
+     <span><i style="background:var(--brown);height:3px"></i>Dinero aportado</span>
+     <span id="lgidx" hidden><i style="background:repeating-linear-gradient(90deg,var(--mut) 0 2px,transparent 2px 5px);height:3px"></i>Índice mundial (mediana)</span>
+    </div>
+   </div>
+   <p class="small mut" style="margin-top:10px">El abanico es simulado: cada año se sortea una rentabilidad con la media y la volatilidad de los ajustes. No es una previsión: describe qué pasaría si los supuestos de mercado de hoy se cumplieran de media.</p>
+  </div>
+
+  <form class="ctl" id="ctl" onsubmit="return false">
+   <div>
+    <div class="small mut" style="margin-bottom:6px">Escenario</div>
+    <div class="presets">
+     <button type="button" data-p="pru">Prudente</button><button type="button" data-p="cen">Central</button><button type="button" data-p="opt">Optimista</button>
+    </div>
+   </div>
+   <label for="aport"><span class="row">Aportación mensual <output id="o-aport"></output></span>
+    <input type="range" id="aport" min="0" max="2000" step="50" value="300"></label>
+   <label for="cons">Año 2027: precios objetivo de los analistas
+    <select id="cons">
+     <option value="0">No contar con ellos</option>
+     <option value="0.5" selected>La mitad de lo que esperan</option>
+     <option value="1">Lo que esperan (máx. +60 % por valor)</option>
+    </select></label>
+   <label for="lt"><span class="row">Rentabilidad media anual desde 2028 <output id="o-lt"></output></span>
+    <input type="range" id="lt" min="3" max="13" step="0.5" value="8.5">
+    <small>Media aritmética antes de impuestos, en dólares o euros según el activo.</small></label>
+   <label for="vol"><span class="row">Volatilidad anual <output id="o-vol"></output></span>
+    <input type="range" id="vol" min="10" max="50" step="1" value="33">
+    <small>Tu cartera: ~33 %. Un índice mundial: ~16 %.</small></label>
+   <label for="usd"><span class="row">Dólar frente al euro, al año <output id="o-usd"></output></span>
+    <input type="range" id="usd" min="-4" max="2" step="0.5" value="0">
+    <small>El 85 % de la cartera está en dólares.</small></label>
+   <label class="chk" for="cash"><input type="checkbox" id="cash">Invertir también los 6.124 € de efectivo</label>
+   <label class="chk" for="real"><input type="checkbox" id="real">Ver en euros de hoy (inflación del 2 %)</label>
+   <label class="chk" for="idx"><input type="checkbox" id="idx">Comparar con un índice mundial</label>
+  </form>
+ </div>
+</section>
+
+<section class="band alt">
+ <div class="in">
+  <h2 id="h2t">Año a año</h2>
+  <div class="scroll">
+   <table id="tbl" class="stack">
+    <thead><tr><th>Año</th><th>Aportado</th><th>Mal caso (1 de 10)</th><th>Lo más probable</th><th>Media esperada</th><th>Buen caso (1 de 10)</th><th>Prob. de tener menos de lo aportado</th></tr></thead>
+    <tbody></tbody>
+   </table>
+  </div>
+  <p class="small mut" style="margin-top:10px" id="idxnote"></p>
+ </div>
+</section>
+
+<section class="band">
+ <div class="in cols">
+  <div>
+   <h2>Los analistas esperan un +28 % en 2027, pero suelen pasarse</h2>
+   <p class="mut small">Potencial hasta el precio objetivo medio, sobre el precio del 18-dic-2026. Rayado: la parte por encima del tope del 60 % que aplica la simulación.</p>
+   <div class="bars" id="bars"></div>
+  </div>
+  <div>
+   <h2>Por qué la media engaña</h2>
+   <p>Con una volatilidad del 33 %, unos pocos escenarios muy buenos (multiplicar por 10 una posición especulativa, por ejemplo) inflan la media. En el caso típico, los años malos pesan más: perder un 30 % exige ganar un 43 % para recuperarlo.</p>
+   <p>Esa diferencia entre media y mediana crece con la volatilidad al cuadrado. Por eso una cartera menos concentrada, con algo menos de rentabilidad esperada, suele acabar con más dinero en el caso más probable. Activa «Comparar con un índice mundial» para verlo.</p>
+   <h2 style="margin-top:22px">Qué supone la simulación</h2>
+   <ul class="small">
+    <li><b>2027:</b> el potencial de cada valor hasta su precio objetivo de consenso (tope del 60 %), por la fracción elegida. Duolingo y Vanguard EM, sin objetivo fiable, rinden lo de largo plazo.</li>
+    <li><b>Desde 2028:</b> no hay previsión de mercado por empresa; el precio ya descuenta el crecimiento esperado. Se usa la rentabilidad que el mercado exige por el riesgo: Vanguard prevé un 3,9-5,9 % anual para la bolsa de EE. UU. a 10 años; tu cartera, más arriesgada, se lleva algo más.</li>
+    <li>Aportaciones a mitad de año, invertidas con la misma composición. El efectivo rinde un 2 % si no se invierte.</li>
+    <li>Cifras antes de impuestos. Al vender, la ganancia tributa en la base del ahorro del IRPF al 19-30 % (arts. 46, 49, 66 y 76 LIRPF).</li>
+    <li>Objetivos dudosos: Alphabet (de septiembre, con la acción a 349 $), Nextpower (fecha incierta), Hims (probablemente desfasado), Amphenol (ajustado por el desdoblamiento de septiembre).</li>
+   </ul>
+   <p class="small mut">Fuentes: <a href="https://corporate.vanguard.com/content/corporatesite/us/en/corp/vemo/vemo-return-forecasts.html">Vanguard, previsiones de rentabilidad</a> · <a href="https://247wallst.com/investing/2026/12/10/3-stocks-with-price-targets-that-could-surprise-investors/">24/7 Wall St. (Rocket Lab, AST SpaceMobile)</a> · <a href="https://www.stockanalysis.com/stocks/googl/forecast/">StockAnalysis (Alphabet)</a> · resto, tesis de «Mi Cartera» de noviembre de 2026.</p>
+  </div>
+ </div>
+</section>
+
+<script>
+{
+const $ = (id) => document.getElementById(id);
+const FX = 1.0704, CASH0 = 6123.97, INFL = 0.02, CASHR = 0.02, USDW = 0.85, N = 20000, YRS = 30, Y0 = 2026;
+// [nombre, acciones, precio, divisa, objetivo]
+const POS = [
+ ["AMD",20,512.84,"USD",650],["Amazon",30,264.38,"USD",308],["Amphenol",24,78.62,"USD",95],
+ ["AST SpaceMobile",58,28.12,"USD",50],["Duolingo",21,176.68,"USD",null],["Alphabet",25,282.49,"USD",400],
+ ["Hims & Hers",160,13.31,"USD",31],["Meta",10,712.46,"USD",840],["Nextpower",70,76.19,"USD",87],
+ ["Rocket Lab",61,59.93,"USD",90.32],["Uber",75,59.83,"USD",98.57],["Vanguard EM",31.5411,282.99,"EUR",null]];
+const val = POS.map(([, a, p, c]) => a * p / (c === "USD" ? FX : 1));
+const V0 = val.reduce((s, x) => s + x, 0);
+const W = val.map((v) => v / V0);
+const UP = POS.map(([, , p, , t]) => (t ? t / p - 1 : null));
+const PRE = { pru: { cons: "0", lt: 6, usd: -1.5, vol: 33 }, cen: { cons: "0.5", lt: 8.5, usd: 0, vol: 33 }, opt: { cons: "1", lt: 11, usd: 0, vol: 33 } };
+
+const eur = new Intl.NumberFormat("es-ES", { maximumFractionDigits: 0 });
+const fE = (x) => eur.format(Math.round(x / 1000) * 1000) + " €";
+const fK = (x) => x >= 1e6 ? new Intl.NumberFormat("es-ES", { maximumFractionDigits: 1 }).format(x / 1e6) + " M€" : eur.format(Math.round(x / 1000)) + "k €";
+const pc = (x, d = 0) => new Intl.NumberFormat("es-ES", { maximumFractionDigits: d, minimumFractionDigits: d }).format(x) + " %";
+
+let H = 10;
+try { H = +localStorage.getItem("proy.h") || 10; } catch {}
+
+function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+function normals(seed, n) { const r = rng(seed), out = new Float64Array(n); for (let i = 0; i < n; i += 2) { const u = Math.max(r(), 1e-12), v = r(), m = Math.sqrt(-2 * Math.log(u)); out[i] = m * Math.cos(2 * Math.PI * v); if (i + 1 < n) out[i + 1] = m * Math.sin(2 * Math.PI * v); } return out; }
+const Z1 = normals(7, N * YRS), Z2 = normals(11, N * YRS);
+
+function params() {
+ return { aport: +$("aport").value, cons: +$("cons").value, lt: +$("lt").value / 100, vol: +$("vol").value / 100, usd: +$("usd").value / 100, cash: $("cash").checked, real: $("real").checked, idx: $("idx").checked };
+}
+function year1(p) {
+ let r = 0;
+ W.forEach((w, i) => { r += w * (UP[i] == null ? p.lt : Math.min(UP[i], 0.6) * p.cons + (p.cons === 0 ? p.lt : 0)); });
+ return r;
+}
+function pct(arr, q) { const i = (arr.length - 1) * q, lo = Math.floor(i); return arr[lo] + (arr[Math.min(lo + 1, arr.length - 1)] - arr[lo]) * (i - lo); }
+
+function simulate(p) {
+ const r1 = year1(p), C = p.aport * 12;
+ const mu = (y, base, usdw) => (y === 1 ? base[0] : base[1]) + usdw * p.usd;
+ const start = V0 + (p.cash ? CASH0 : 0), cash0 = p.cash ? 0 : CASH0;
+ const rows = [{ y: 0, p10: V0 + CASH0, p25: V0 + CASH0, p50: V0 + CASH0, p75: V0 + CASH0, p90: V0 + CASH0, mean: V0 + CASH0, ap: V0 + CASH0, below: 0, i50: V0 + CASH0 }];
+ const v = new Float64Array(N).fill(start), vi = new Float64Array(N).fill(start);
+ let mean = start, cash = cash0;
+ const g = (m, s) => Math.log(1 + m) - s * s / 2;
+ for (let y = 1; y <= YRS; y++) {
+  const m = mu(y, [r1, p.lt], USDW), gp = g(m, p.vol);
+  const mi = 0.075 + 0.7 * p.usd, gi = g(mi, 0.16);
+  cash *= 1 + CASHR;
+  mean = mean * (1 + m) + C * Math.sqrt(1 + m);
+  const ap = V0 + CASH0 + C * y, def = p.real ? (1 + INFL) ** y : 1;
+  const tot = new Float64Array(N), toti = new Float64Array(N);
+  let below = 0;
+  for (let k = 0; k < N; k++) {
+   const R = Math.exp(gp + p.vol * Z1[(y - 1) * N + k]);
+   v[k] = v[k] * R + C * Math.sqrt(R); tot[k] = v[k] + cash; if (tot[k] < ap) below++;
+   const Ri = Math.exp(gi + 0.16 * Z2[(y - 1) * N + k]);
+   vi[k] = vi[k] * Ri + C * Math.sqrt(Ri); toti[k] = vi[k] + cash;
+  }
+  tot.sort(); toti.sort();
+  rows.push({ y, p10: pct(tot, .1) / def, p25: pct(tot, .25) / def, p50: pct(tot, .5) / def, p75: pct(tot, .75) / def, p90: pct(tot, .9) / def, mean: (mean + cash) / def, ap: ap / def, below: below / N, i50: pct(toti, .5) / def, ibelow: 0 });
+  let bi = 0; for (let k = 0; k < N; k++) if (toti[k] < ap) bi++; rows[y].ibelow = bi / N;
+ }
+ return { rows, r1 };
+}
+
+let S = null;
+function figs() {
+ const r = S.rows[H], p = params();
+ $("h1").textContent = `En ${Y0 + H}, lo más probable son ${fE(r.p50)}; la media esperada, ${fE(r.mean)}`;
+ $("figs").innerHTML = [
+  ["med", fE(r.p50), "lo más probable (mediana)"],
+  ["mean", fE(r.mean), "media esperada"],
+  ["ap", fE(r.ap), "dinero aportado"],
+  ["", pc(r.below * 100), "probabilidad de tener menos de lo aportado"],
+  ["", pc(S.r1 * 100, 1), "rentabilidad esperada en 2027"]
+ ].map(([c, v, l]) => `<div class="fig ${c}"><b>${v}</b><span>${l}</span></div>`).join("");
+ $("unit").textContent = p.real ? "Euros de hoy (descontada una inflación del 2 %)" : "Euros corrientes";
+ document.querySelectorAll("[data-h]").forEach((b) => b.setAttribute("aria-pressed", String(+b.dataset.h === H)));
+}
+function table() {
+ const p = params();
+ $("tbl").querySelector("tbody").innerHTML = [1, 5, 10, 15, 20, 25, 30].map((y) => { const r = S.rows[y]; return `<tr><td>${Y0 + y} (${y})</td><td class="ap">${fE(r.ap)}</td><td>${fE(r.p10)}</td><td class="med">${fE(r.p50)}</td><td class="mean">${fE(r.mean)}</td><td>${fE(r.p90)}</td><td>${pc(r.below * 100)}</td></tr>`; }).join("");
+ const r = S.rows[H];
+ $("idxnote").textContent = `Con un índice mundial (rentabilidad media del 7,5 % y volatilidad del 16 %, con las mismas aportaciones), lo más probable en ${Y0 + H} serían ${fE(r.i50)} y la probabilidad de tener menos de lo aportado, un ${pc(r.ibelow * 100)}.` + (p.real ? " En euros de hoy." : "");
+}
+function bars() {
+ const mx = 1.4;
+ const list = POS.map((x, i) => ({ n: x[0], u: UP[i], w: W[i] })).sort((a, b) => (b.u ?? -1) - (a.u ?? -1));
+ $("bars").innerHTML = list.map((b) => {
+  if (b.u == null) return `<div class="bar"><span>${b.n}<small>${pc(b.w * 100, 1)} de la cartera</small></span><span class="mut small">sin objetivo fiable</span><span class="v mut">—</span></div>`;
+  const cap = Math.min(b.u, 0.6), over = Math.max(0, Math.min(b.u, mx) - 0.6);
+  return `<div class="bar"><span>${b.n}<small>${pc(b.w * 100, 1)} de la cartera</small></span><span class="tr"><em style="width:${(Math.min(b.u, mx) / mx * 100).toFixed(1)}%"></em><i style="width:${(cap / mx * 100).toFixed(1)}%"></i></span><span class="v">+${pc(b.u * 100)}</span></div>`;
+ }).join("");
+}
+
+const svg = $("svg"), tip = $("tip");
+function draw() {
+ if (!S) return;
+ const p = params(), w = svg.clientWidth, h = svg.clientHeight, L = 58, R = 84, T = 14, B = 30;
+ const rows = S.rows.slice(0, H + 1);
+ const top = Math.max(...rows.map((r) => Math.max(r.p90, r.mean, p.idx ? r.i50 : 0)));
+ const step = nice(top / 5), ymax = Math.ceil(top / step) * step;
+ const X = (y) => L + y / H * (w - L - R), Y = (v) => T + (1 - v / ymax) * (h - T - B);
+ const area = (a, b) => rows.map((r, i) => (i ? "L" : "M") + X(r.y).toFixed(1) + " " + Y(r[a]).toFixed(1)).join("") + rows.slice().reverse().map((r) => "L" + X(r.y).toFixed(1) + " " + Y(r[b]).toFixed(1)).join("") + "Z";
+ const line = (k) => rows.map((r, i) => (i ? "L" : "M") + X(r.y).toFixed(1) + " " + Y(r[k]).toFixed(1)).join("");
+ let g = "";
+ for (let v = 0; v <= ymax + 1; v += step) g += `<line x1="${L}" x2="${w - R}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${L - 8}" y="${Y(v) + 4}" text-anchor="end">${fK(v)}</text>`;
+ const xs = H <= 10 ? 1 : 5;
+ for (let y = 0; y <= H; y += xs) if (H <= 10 ? (y % (w < 500 ? 2 : 1) === 0) : true) g += `<text x="${X(y)}" y="${h - 8}" text-anchor="middle">${Y0 + y}</text>`;
+ const last = rows[H];
+ const labs = [["p50", "Mediana", "var(--ink)"], ["mean", "Media", "var(--mag)"], ["ap", "Aportado", "var(--brown)"]];
+ if (p.idx) labs.push(["i50", "Índice", "var(--mut)"]);
+ const placed = labs.map(([k, t, c]) => ({ y: Y(last[k]), t, c })).sort((a, b) => a.y - b.y);
+ for (let i = 1; i < placed.length; i++) if (placed[i].y - placed[i - 1].y < 16) placed[i].y = placed[i - 1].y + 16;
+ svg.setAttribute("viewBox", `0 0 ${w} ${h}`);
+ svg.innerHTML = g +
+  `<path d="${area("p90", "p10")}" fill="var(--sea)"/><path d="${area("p75", "p25")}" fill="var(--sea2)"/>` +
+  `<path d="${line("ap")}" fill="none" stroke="var(--brown)" stroke-width="2"/>` +
+  (p.idx ? `<path d="${line("i50")}" fill="none" stroke="var(--mut)" stroke-width="2" stroke-dasharray="2 4"/>` : "") +
+  `<path d="${line("mean")}" fill="none" stroke="var(--mag)" stroke-width="2" stroke-dasharray="7 5"/>` +
+  `<path d="${line("p50")}" fill="none" stroke="var(--ink)" stroke-width="2.5"/>` +
+  placed.map((l) => `<text class="lab" x="${w - R + 8}" y="${l.y + 4}" style="fill:${l.c}">${l.t}</text>`).join("") +
+  `<line id="xh" y1="${T}" y2="${h - B}" stroke="var(--mut)" stroke-dasharray="3 3" visibility="hidden"/>` +
+  `<rect x="${L}" y="${T}" width="${w - L - R}" height="${h - T - B}" fill="transparent" id="hit"/>`;
+ svg.onpointermove = (e) => {
+  const bb = svg.getBoundingClientRect(), x = e.clientX - bb.left, y = Math.max(0, Math.min(H, Math.round((x - L) / (w - L - R) * H)));
+  const r = rows[y], xh = svg.querySelector("#xh");
+  xh.setAttribute("x1", X(y)); xh.setAttribute("x2", X(y)); xh.setAttribute("visibility", "visible");
+  tip.innerHTML = `<b>${Y0 + y}</b><br><i style="background:var(--sea)"></i>Buen caso ${fE(r.p90)}<br><i style="background:var(--ink)"></i>Lo más probable ${fE(r.p50)}<br><i style="background:var(--mag)"></i>Media ${fE(r.mean)}<br><i style="background:var(--sea)"></i>Mal caso ${fE(r.p10)}<br><i style="background:var(--brown)"></i>Aportado ${fE(r.ap)}` + (p.idx ? `<br><i style="background:var(--mut)"></i>Índice ${fE(r.i50)}` : "");
+  tip.style.display = "block";
+  const tw = tip.offsetWidth, left = X(y) + 14 + tw > w ? X(y) - tw - 6 : X(y) + 14;
+  tip.style.left = left + 14 + "px"; tip.style.top = "24px";
+ };
+ svg.onpointerleave = () => { tip.style.display = "none"; const xh = svg.querySelector("#xh"); if (xh) xh.setAttribute("visibility", "hidden"); };
+ $("lgidx").hidden = !p.idx;
+}
+function nice(x) { const m = 10 ** Math.floor(Math.log10(x || 1)), n = x / m; return (n < 1.5 ? 1 : n < 3 ? 2 : n < 7 ? 5 : 10) * m; }
+
+function outs() {
+ const p = params();
+ $("o-aport").textContent = eur.format(p.aport) + " €";
+ $("o-lt").textContent = pc(p.lt * 100, 1);
+ $("o-vol").textContent = pc(p.vol * 100);
+ $("o-usd").textContent = (p.usd > 0 ? "+" : "") + pc(p.usd * 100, 1);
+ document.querySelectorAll("[data-p]").forEach((b) => { const q = PRE[b.dataset.p]; b.classList.toggle("on", $("cons").value === q.cons && +$("lt").value === q.lt && +$("usd").value === q.usd && +$("vol").value === q.vol); });
+}
+let timer = null;
+function update() { outs(); clearTimeout(timer); timer = setTimeout(() => { S = simulate(params()); figs(); table(); draw(); }, 30); }
+
+$("ctl").addEventListener("input", update);
+$("ctl").addEventListener("change", update);
+document.querySelectorAll("[data-p]").forEach((b) => b.addEventListener("click", () => {
+ const q = PRE[b.dataset.p]; $("cons").value = q.cons; $("lt").value = q.lt; $("usd").value = q.usd; $("vol").value = q.vol;
+ $("lt").dispatchEvent(new Event("input", { bubbles: true }));
+}));
+document.querySelectorAll("[data-h]").forEach((b) => b.addEventListener("click", () => { H = +b.dataset.h; try { localStorage.setItem("proy.h", H); } catch {} figs(); table(); draw(); }));
+const ro = new ResizeObserver(draw); ro.observe(svg);
+bars();
+update();
+}
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>
